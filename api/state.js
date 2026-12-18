@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     const out = {
       v, now, admin, priv, me: pid || null, mem: usingMemory(),
       ctl: d.ctl || {}, peserta: {}, setujuN: 0, setujuMe: false,
-      kata: [], momen: [], refleksi: [], usulan: [], sebab: [], ide: [], suara: [], tally: [], kandidat: {},
+      kata: [], momen: [], refleksi: [], usulan: [], sebab: [], ide: [], suara: [], tally: [], kandidat: {}, kartuMasuk: [], kartuKirim: {}, kartuN: 0,
       vote: { totals: {}, voters: 0, done: 0, mine: {} },
     };
     for (const [k, val] of Object.entries(d)) {
@@ -35,6 +35,13 @@ export default async function handler(req, res) {
         case 'id': out.ide.push({ id, no: val.no, teks: val.teks }); break;
         case 'su': if (priv) out.suara.push({ kat: val.kat, teks: val.teks, mine: val.o === pid }); else out.suara.push({ kat: val.kat, mine: val.o === pid }); break;
         case 'ta': if (priv) out.tally.push({ id, kat: val.kat, teks: val.teks, n: val.n || 0 }); break;
+        case 'kr': {
+          out.kartuN++;
+          // Isi kartu cuma dikirim ke penerima dan penulisnya sendiri
+          if (pid && val.to === pid) out.kartuMasuk.push({ id, hargai: val.hargai, saran: val.saran, dari: val.nama && d['p:' + val.from] ? d['p:' + val.from].panggilan : null });
+          if (pid && val.from === pid) out.kartuKirim[val.to] = { hargai: val.hargai, saran: val.saran, nama: !!val.nama };
+          break;
+        }
         case 'kk': if (priv) out.kandidat[id] = val; break;
         case 'v': {
           const p = val.p || {};

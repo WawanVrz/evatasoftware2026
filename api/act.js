@@ -33,6 +33,12 @@ export default async function handler(req, res) {
       case 'sebab': { const no = Number(ctl.s3aNo); const teks = clip(b.teks, 120); if (!no || !teks) return send(res, 400, { error: 'Fasilitator belum milih masalahnya.' }); await put({ ['sb:' + rid()]: { no, teks, pilih: false } }); break; }
       case 'ide': { const teks = clip(b.teks, 120); if (!teks) return send(res, 400, { error: 'Kosong' }); await put({ ['id:' + rid()]: { no: Number(ctl.s3aNo) || 0, teks } }); break; }
       case 'suara': { const kat = ['diri', 'tim', 'pendam'].includes(b.kat) ? b.kat : 'pendam'; const teks = clip(b.teks, 400); if (!teks) return send(res, 400, { error: 'Kosong' }); await put({ ['su:' + rid()]: { kat, teks, o: pid } }); break; }
+      case 'kartu': {
+        const to = clip(b.to, 20).replace(/[^a-z0-9]/gi, ''); const hargai = clip(b.hargai, 300), saran = clip(b.saran, 300);
+        if (!to || to === pid || !(await getField('p:' + to))) return send(res, 400, { error: 'Pilih rekan yang mau dikasih kartu.' });
+        if (!hargai || !saran) return send(res, 400, { error: 'Dua bagian kartu wajib diisi.' });
+        await put({ ['kr:' + pid + '_' + to]: { from: pid, to, hargai, saran, nama: !!b.nama } }); break;
+      }
       case 'vote': {
         if (fase.s3a !== 'voting') return send(res, 409, { error: 'Voting belum dibuka atau sudah ditutup.' });
         const p = {}; let used = 0;

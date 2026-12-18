@@ -51,7 +51,7 @@ atau `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, mana pun yang diisi Ve
 - Tab Laporan cuma muncul buat fasilitator (PIN) dan peserta yang terdaftar sebagai kepala divisi.
 - Catatan notulen dan catatan tertulis Sesi 3B + kursi dengar cuma dikirim ke fasilitator (PIN) dan peserta yang terdaftar sebagai kepala divisi.
 - Hasil voting baru dikirim ke HP peserta setelah fasilitator pindah ke tahap "Hasil".
-- Kartu rekan (Sesi 2) tetap di kertas.
+- Kartu rekan (Sesi 2): peserta pilih rekan, tulis, kirim. Isi kartu cuma dikirim server ke penerima dan penulisnya; fasilitator dan kepala divisi tidak bisa membaca kartu orang lain. Kartu masuk cuma tampil selama Sesi 2 aktif.
 - Pemakaian Redis: tiap HP 1 perintah per 2 detik saat gak ada perubahan. 20 HP × 5 jam ≈ 180 ribu perintah, harusnya masih masuk kuota gratis Upstash (cek angkanya di dashboard Upstash). Tutup tab yang gak dipakai setelah acara.
 - Hapus semua data setelah acara: hapus database dari dashboard Upstash/Vercel.
 

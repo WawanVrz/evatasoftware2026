@@ -116,8 +116,8 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const S={me:null,admin:false,priv:false,ctl:{},peserta:{},setujuN:0,setujuMe:false,kata:[],momen:[],refleksi:[],usulan:[],sebab:[],ide:[],suara:[],tally:[],kandidat:{},vote:{totals:{},voters:0,done:0,mine:{}},ready:false,offset:0,mem:false};
-let view=(location.hash.slice(1)||"hp"),shellKey="",editReg=false,showPin=false,keluarStep=false,ver=0;
+const S={me:null,admin:false,priv:false,ctl:{},peserta:{},setujuN:0,setujuMe:false,kata:[],momen:[],refleksi:[],usulan:[],sebab:[],ide:[],suara:[],tally:[],kandidat:{},kartuMasuk:[],kartuKirim:{},kartuN:0,vote:{totals:{},voters:0,done:0,mine:{}},ready:false,offset:0,mem:false};
+let k2To=null,view=(location.hash.slice(1)||"hp"),shellKey="",editReg=false,showPin=false,keluarStep=false,ver=0;
 
 const nowS=()=>Date.now()+S.offset;
 const st=()=>S.ctl||{};
@@ -159,7 +159,7 @@ async function poll(force){
     failCount=0;S.offset=j.now-Date.now();
     if(!j.same){
       ver=j.v;
-      ["me","admin","priv","ctl","peserta","setujuN","setujuMe","kata","momen","refleksi","usulan","sebab","ide","suara","tally","kandidat","mem"].forEach(k=>S[k]=j[k]);
+      ["me","admin","priv","ctl","peserta","setujuN","setujuMe","kata","momen","refleksi","usulan","sebab","ide","suara","tally","kandidat","mem","kartuMasuk","kartuKirim","kartuN"].forEach(k=>S[k]=j[k]);
       if(!localVoteDirty) S.vote=j.vote; else S.vote={...j.vote,mine:S.vote.mine};
       if(sentTok&&sentTok===ls.get("tok",null)&&!j.me) ls.set("tok",null);
       if(sentPin&&sentPin===ls.get("pin",null)&&!j.admin) ls.set("pin",null);
@@ -267,10 +267,16 @@ ${Q1.map((q,i)=>`<label for="rf${i}">${i+1}. ${esc(q)}</label><textarea id="rf${
 <div style="margin-top:12px"><button class="p" id="mGo">Tempel</button></div></div>
 <div class="card"><h3 style="margin-top:0">Momen yang sudah kamu kirim</h3><ul class="list" id="myMomen"></ul></div>`;
   }
-  if(s==="s2") return `<div class="card"><h2>Kartu rekan ditulis di kertas</h2>
-<p>Kartu ini sengaja tetap pakai kertas dan amplop, biar isinya cuma dibaca penerima. Pakai daftar di bawah buat nandain kartu siapa aja yang sudah kamu tulis. Centangnya cuma tersimpan di HP kamu.</p>
-<p class="sm mute">Atas: "Saya hargai waktu kamu … karena …". Bawah: "Di 2027 coba … biar …". Satu kalimat per bagian.</p>
-<p><b id="k2Info"></b></p><ul class="list" id="k2List"></ul></div>`;
+  if(s==="s2") return `<div class="card"><h2>Kartu rekan</h2>
+<p>Pilih rekan, tulis kartunya, kirim. Kartu langsung muncul di HP dia, dan cuma dia yang bisa baca. Satu kartu buat tiap rekan, termasuk kepala divisi.</p>
+<p><b id="k2Info"></b></p><div class="seg" id="k2Ppl"></div>
+<div id="k2Form" hidden><h3 id="k2Untuk"></h3>
+<label for="k2H">Yang saya hargai dari kamu (wajib)</label><textarea id="k2H" maxlength="300" placeholder="Saya hargai waktu kamu … karena …"></textarea>
+<label for="k2S">Satu saran buat 2027 (wajib)</label><textarea id="k2S" maxlength="300" placeholder="Di 2027 coba … biar …"></textarea>
+<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:12px"><input id="k2Nama" type="checkbox" style="width:22px;height:22px"> Cantumkan nama saya di kartu</label>
+<div class="row" style="margin-top:12px"><button class="p" id="k2Go">Kirim kartu</button><button id="k2Batal">Batal</button></div></div>
+<p class="sm mute" id="k2Msg"></p></div>
+<div class="card"><h3 style="margin-top:0">Kartu buat kamu (<span id="k2InN">0</span>)</h3><div id="k2In"></div></div>`;
   if(s==="s3a"){
     const f=fase("s3a");
     if(f==="tambah") return `<div class="card"><h2>Ada masalah penting yang belum ada di daftar?</h2><p class="mute sm">Tanpa nama. Fasilitator yang mutusin jadi nomor baru atau masuk nomor yang ada.</p>
@@ -310,7 +316,11 @@ function live(){
   const s=curSesi(),f=fase(s);
   if(s==="s0"){const i=$("#okInfo");if(i)i.textContent=`${S.setujuN} dari ${N()} sudah setuju${S.setujuMe?" · termasuk kamu":""}`;const k=$("#kataInfo");if(k)k.textContent=S.kata.some(x=>x.mine)?"Kata kamu sudah terkirim. Kirim lagi buat ganti.":""}
   if(s==="s1"&&f==="nulis"){const el=$("#myMomen");if(el){const my=S.momen.filter(m=>m.mine);el.innerHTML=my.map(m=>`<li><span class="dot" style="background:${WARNA[m.w]?WARNA[m.w][1]:"#888"}"></span><span class="t"><b>${BLN[m.bulan-1]||""}</b> · ${esc(m.teks)}</span><button data-delm="${esc(m.id)}">Hapus</button></li>`).join("")||'<li class="mute">Belum ada.</li>'}}
-  if(s==="s2"){const done=ls.get("kartu2",{});const ps=pesertaList().filter(p=>p.id!==S.me);const el=$("#k2List");if(el){el.innerHTML=ps.map(p=>`<li><label style="display:flex;gap:12px;align-items:center;margin:0;color:var(--ink);font-size:16px;flex:1"><input type="checkbox" data-k2="${esc(p.id)}" ${done[p.id]?"checked":""} style="width:22px;height:22px"> ${esc(p.panggilan)}${p.kadiv?' <span class="chip">kepala divisi</span>':""}</label></li>`).join("");$("#k2Info").textContent=`${ps.filter(p=>done[p.id]).length} dari ${ps.length} kartu sudah ditulis`}}
+  if(s==="s2"){const ps=pesertaList().filter(p=>p.id!==S.me);const sent=S.kartuKirim||{};
+    const pp=$("#k2Ppl");if(pp){pp.innerHTML=ps.map(p=>`<button data-to="${esc(p.id)}" class="${k2To===p.id?"on":""}">${sent[p.id]?"✓ ":""}${esc(p.panggilan)}${p.kadiv?" (kadiv)":""}</button>`).join("")||'<span class="mute">Belum ada rekan lain yang daftar.</span>';
+      $("#k2Info").textContent=`${ps.filter(p=>sent[p.id]).length} dari ${ps.length} kartu sudah kamu kirim · ketuk nama buat nulis atau ngubah`;
+      const fm=$("#k2Form");const ok=k2To&&S.peserta[k2To];fm.hidden=!ok;if(ok)$("#k2Untuk").textContent="Kartu buat "+nama(k2To)}
+    const inb=$("#k2In");if(inb){const m=S.kartuMasuk||[];$("#k2InN").textContent=m.length;inb.innerHTML=m.map(c=>`<div class="kk"><dl><dt>Yang dihargai dari kamu</dt><dd>${esc(c.hargai)}</dd><dt>Saran buat 2027</dt><dd>${esc(c.saran)}</dd><dt>Dari</dt><dd>${c.dari?esc(c.dari):"tanpa nama"}</dd></dl></div>`).join("")||'<p class="mute">Belum ada kartu masuk.</p>'}}
   if(s==="s3a"){
     if(f==="tambah"){const d=$("#dafM");if(d)d.innerHTML=allMasalah().map(m=>`<li value="${m.no}">${esc(m.t)}${m.baru?' <span class="chip">baru</span>':""}</li>`).join("");const u=$("#usInfo");if(u)u.textContent=`${S.usulan.length} usulan masuk`}
     if(f==="voting") voteLive();
@@ -342,7 +352,7 @@ function tvLive(){
     body=`<div class="card"><div class="tl">${BLN.map((b,i)=>{const v=ms[i+1];return `<div class="m ${hot.includes(i+1)?"hot":""}"><b>${b}</b><div class="up">${v.items.filter(x=>x.w==="h").map(x=>`<div class="blk" style="background:var(--grn)">${esc(x.teks)}</div>`).join("")}</div><div class="mid" style="${v.k?"":"opacity:.25"}">${v.k||""}</div><div class="dn">${v.items.filter(x=>x.w==="m").map(x=>`<div class="blk" style="background:var(--red);color:#fff">${esc(x.teks)}</div>`).join("")}</div><span class="sm">${v.h}↑ ${v.m}↓</span></div>`}).join("")}</div>
 <p class="sm mute">Atas hijau = bangga · tengah kuning = jumlah kejadian penting · bawah merah = berat · garis merah = bulan paling berat. ${S.momen.length} momen terkirim.</p></div>`+
     (f==="refleksi"?Q1.map((q,i)=>`<div class="card"><h3 style="margin-top:0">${i+1}. ${esc(q)}</h3><div class="feed">${S.refleksi.filter(r=>r.q===i).map(r=>`<div>${esc(r.teks)}</div>`).join("")||'<span class="mute">Belum ada jawaban.</span>'}</div></div>`).join(""):"")}
-  else if(s==="s2") body=`<div class="card" style="text-align:center"><p class="big">Tulis kartu rekan</p><p class="mute" style="font-size:20px">Atas: yang saya hargai · Bawah: satu saran buat 2027 · masukin amplop sesuai nama</p></div>`;
+  else if(s==="s2") {const tot=N()*(N()-1);body=`<div class="card" style="text-align:center"><p class="big">${S.kartuN}<span class="mute" style="font-size:.4em"> / ${tot} kartu terkirim</span></p><p class="mute" style="font-size:20px">Pilih rekan di HP · atas: yang saya hargai · bawah: satu saran buat 2027 · isi kartu cuma dibaca penerimanya</p></div>`}
   else if(s==="s3a"){
     if(f==="tambah") body=`<div class="card"><h3 style="margin-top:0">Usulan masalah baru (${S.usulan.length})</h3><div class="feed">${S.usulan.map(u=>`<div>${esc(u.teks)}</div>`).join("")||'<span class="mute">Menunggu kiriman…</span>'}</div></div><div class="card"><ol style="columns:2;font-size:18px">${allMasalah().map(m=>`<li value="${m.no}">${esc(m.t)}</li>`).join("")}</ol></div>`;
     else if(f==="voting") body=`<div class="card" style="text-align:center"><p class="big">${S.vote.done}<span class="mute" style="font-size:.4em"> / ${N()} selesai voting</span></p><p class="mute" style="font-size:20px">${S.vote.voters} orang sudah mulai · hasil dibuka setelah voting ditutup</p></div>`;
@@ -427,6 +437,9 @@ function bindShell(){
   on("#pinGo",async()=>{const p=$("#pinIn").value.trim();if(!p)return;ls.set("pin",p);const ok=await adm({type:"check"});if(ok){showPin=false}poll(true)});
   enter("#pinIn","#pinGo");
   on("#pinOut",()=>{ls.set("pin",null);S.admin=false;shellKey="";poll(true)});
+  on("#k2Go",async()=>{const h=$("#k2H").value.trim(),sr=$("#k2S").value.trim();if(!k2To)return;if(!h||!sr){note("Dua bagian kartu wajib diisi.");return}
+    const untuk=nama(k2To);if(await act({type:"kartu",to:k2To,hargai:h,saran:sr,nama:$("#k2Nama").checked})){k2To=null;$("#k2H").value="";$("#k2S").value="";$("#k2Msg").textContent="Kartu buat "+untuk+" terkirim.";live()}});
+  on("#k2Batal",()=>{k2To=null;live()});
   on("#okAturan",()=>act({type:"setuju"}));
   on("#kataGo",async()=>{const k=$("#kataIn").value.trim();if(!k)return;if(await act({type:"kata",kata:k}))$("#kataIn").value=""});enter("#kataIn","#kataGo");
   let w="h";document.querySelectorAll("#wrn button").forEach(b=>{if(b.dataset.w===w)b.classList.add("on");b.addEventListener("click",()=>{w=b.dataset.w;document.querySelectorAll("#wrn button").forEach(x=>x.classList.toggle("on",x===b))})});
@@ -453,6 +466,7 @@ document.addEventListener("click",async e=>{
     S.vote={...S.vote,mine};localVoteDirty=true;voteLive();votePending=mine;
     if(!voteBusy){voteBusy=true;while(votePending){const p=votePending;votePending=null;await act({type:"vote",p})}voteBusy=false;localVoteDirty=false}
     return}
+  if(d.to){k2To=d.to;const c=(S.kartuKirim||{})[k2To]||{};$("#k2H").value=c.hargai||"";$("#k2S").value=c.saran||"";$("#k2Nama").checked=!!c.nama;$("#k2Msg").textContent="";live();$("#k2H").focus();return}
   if(d.delm) return act({type:"hapusMomen",id:d.delm});
   if(d.addm) return adm({type:"tambahUsulan",id:d.addm});
   if(d.delus) return adm({type:"hapusUsulan",id:d.delus});

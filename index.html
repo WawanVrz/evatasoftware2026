@@ -285,9 +285,7 @@ ${Q1.map((q,i)=>`<label for="rf${i}">${i+1}. ${esc(q)}</label><textarea id="rf${
 <ul class="list" id="sbList"></ul></div>`;
   }
   if(s==="s3b"||s==="kd") return `<div class="card"><h2>Giliran sekarang</h2><p class="big" id="gNow" style="font-size:40px">–</p><p class="mute" id="gNext"></p></div>
-${s==="s3b"?`<div class="card"><h2>Ada yang gak berani diomongin?</h2><p class="mute sm">Tulis di sini, tanpa nama. Gak muncul di TV. Cuma dibaca fasilitator dan kepala divisi.</p>
-<label for="suKat">Topik</label><select id="suKat"><option value="diri">Jujur soal diri sendiri</option><option value="tim">Kebiasaan tim yang harus berhenti</option><option value="pendam">Yang dipendam</option></select>
-<label for="suIn">Isinya</label><textarea id="suIn" maxlength="400"></textarea><div style="margin-top:8px"><button class="p" id="suGo">Kirim tanpa nama</button></div><p class="sm mute" id="suInfo"></p></div>`:`<div class="card"><p>Pertanyaannya: satu hal yang pengen kamu pertahankan dari cara kepala divisi memimpin, dan satu hal yang kamu harap berubah. Maksimal 90 detik.</p></div>`}`;
+${s==="s3b"?`<div class="card"><p>Sesi ini cuma ngomong langsung, gak ada yang diisi di HP. Tunggu giliranmu, maksimal 5 menit.</p><ol><li>Jujur soal diri sendiri</li><li>Kebiasaan tim yang harus berhenti</li><li>Yang dipendam</li></ol></div>`:`<div class="card"><p>Sesi ini cuma ngomong langsung, gak ada yang diisi di HP. Satu hal yang pengen kamu pertahankan dari cara kepala divisi memimpin, dan satu hal yang kamu harap berubah. Maksimal 90 detik.</p></div>`}`;
   if(s==="tutup") return `<div class="card"><h2>Tutup malam</h2><p>Satu kalimat: "Satu hal yang saya bawa tidur malam ini adalah …"</p><p class="mute">Koper depan kamar 07.00 · sarapan 07.30 · sesi mulai 08.15.</p></div>`;
   return "";
 }

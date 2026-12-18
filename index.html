@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App evaluasi villa</title>
+<meta name="description" content="Aplikasi web untuk menjalankan sesi evaluasi tim di villa: peserta mengirim kata perasaan, momen setahun, usulan masalah, voting stiker digital, dan penyebab lewat HP, sementara layar TV menampilkan hasil langsung dan laporan tersusun otomatis. Tampilan biru tua dengan tab HP, TV, dan Laporan. Mirip aplikasi polling atau retrospektif seperti Mentimeter atau EasyRetro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--card:#121d44;--card2:#18245a;--line:#26346b;--ink:#eef1ff;--mute:#a9b3dc;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c;--grn:#9fe0a8;--org:#f59a5a;--blu:#8a9cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0 0 .4em}
+h2{font-size:24px}h3{font-size:18px;margin-top:1.2em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:var(--card2);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button.p{background:var(--teal);color:#0b1433}button.y{background:var(--yel);color:#0b1433}button.r{background:var(--red);color:#fff}
+button.on{background:var(--yel);color:#0b1433}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;background:#0f1a3f;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.w{max-width:1100px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin:12px 0}
+.mute{color:var(--mute)}.sm{font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 160px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--card2);font-size:13px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{position:sticky;top:0;z-index:5;background:rgba(11,20,51,.96);border-bottom:1px solid var(--line)}
+header.top .w{display:flex;align-items:center;gap:12px;min-height:60px;padding-block:8px}
+#sesiName{font:800 17px/1.15 "Red Hat Display";flex:1}
+#timer{font:800 24px "Red Hat Display";font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:10px;background:var(--card2);display:none}
+#timer.on{display:block}#timer.warn{background:var(--yel);color:#0b1433}#timer.over{background:var(--red);color:#fff}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#0e1838;border-top:1px solid var(--line);display:flex}
+nav.tabs a{flex:1;text-align:center;padding:12px 4px 14px;color:var(--mute);text-decoration:none;font-weight:700;font-size:15px}
+nav.tabs a[hidden]{display:none}
+nav.tabs a.on{color:var(--yel);box-shadow:inset 0 3px 0 var(--yel)}
+#note{display:none;background:var(--card2);border-left:4px solid var(--yel);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+#note.on{display:block}
+</style>
+<header class="top"><div class="w"><div id="sesiName">Evaluasi tim 2026</div><div id="timer" aria-live="polite"></div></div></header>
+<main class="w"><div id="note"></div><div id="app"><p class="mute" style="padding:30px 0">Menyambung ke data bersama…</p></div></main>
+<nav class="tabs"><a href="#hp" data-v="hp">HP saya</a><a href="#tv" data-v="tv">Layar TV</a><a href="#laporan" data-v="laporan" hidden>Laporan</a></nav>
+
+<style>
+.adm{border:2px dashed var(--yel);background:#141f4c}
+.adm h3{margin-top:0;color:var(--yel);font-size:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;font-size:14px}
+.list{list-style:none;padding:0;margin:8px 0 0}
+.list li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li .t{flex:1}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.vote li .cnt{display:flex;gap:4px}
+.vote li .cnt i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}
+.vote li .cnt i.f{background:var(--yel);border-color:var(--yel)}
+.vote button{min-width:44px;padding:0}
+.bar{height:26px;background:var(--card2);border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--org)}
+.bar span{position:absolute;left:10px;top:3px;font-size:14px;font-weight:700}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.tl .m{display:grid;grid-template-rows:auto 1fr 26px 1fr auto;gap:4px;text-align:center;min-height:300px}
+.tl .m .up{display:flex;flex-direction:column-reverse;gap:3px}
+.tl .m .dn{display:flex;flex-direction:column;gap:3px}
+.tl .m b{font-size:13px}
+.tl .m .mid{background:var(--yel);color:#0b1433;border-radius:6px;font-weight:800;font-size:13px;line-height:26px}
+.tl .blk{border-radius:5px;font-size:12px;font-weight:700;color:#0b1433;padding:3px 2px}
+.tl .m.hot{outline:3px solid var(--red);outline-offset:3px;border-radius:8px}
+.cloud{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:baseline;padding:20px 0}
+.cloud span{font-family:"Red Hat Display";font-weight:800;line-height:1}
+.big{font:800 clamp(40px,8vw,96px)/1 "Red Hat Display"}
+.tv .card{padding:24px}
+.tvh{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap;margin:16px 0}
+.speaker{text-align:center;padding:30px 10px}
+.speaker .who{font:800 clamp(44px,9vw,110px)/1 "Red Hat Display"}
+.speaker .cd{font:800 clamp(60px,14vw,170px)/1 "Red Hat Display";font-variant-numeric:tabular-nums;margin-top:14px}
+.speaker .cd.warn{color:var(--yel)}.speaker .cd.over{color:var(--red)}
+.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.feed div{background:var(--card2);border-radius:10px;padding:12px;font-size:15px}
+.feed div.pick{background:var(--teal);color:#0b1433;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--mute);font-weight:500;font-size:13px}
+.scroll{overflow-x:auto}
+.kk{background:#fbfaf3;color:#14183a;border-radius:10px;padding:16px;margin:12px 0}
+.kk h4{margin:0 0 8px;font:800 17px "Red Hat Display"}
+.kk dl{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:4px 12px;margin:0;font-size:14.5px}
+.kk dt{color:#5a6090}.kk dd{margin:0;font-weight:500}
+.kk input,.kk select{background:#fff;color:#14183a;border-color:#c9cde4;padding:7px 9px;font-size:15px}
+.kk label{color:#5a6090}
+@media(max-width:700px){.tl{grid-template-columns:repeat(6,minmax(0,1fr))}.kk dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<script>
+{
+const MASALAH=["Bikin kode tapi gak paham isinya","Standar dan dokumentasi beda-beda","Testing ketinggalan dari development","Dituntut makin cepat sejak ada AI","Perubahan mendadak dan banyak nunggu","Jam kerja: Sabtu dan jam masuk","Waktu belajar kepakai buat task","Masih sungkan nanya dan ngusulin","Beban belum rata, peran belum jelas","Takut kena efisiensi atau PHK","Kuota dan akun AI sering habis","Divisi lain anggap kita defensif","Rasa memiliki kode berkurang","Acara luar kerja jangan maksa"];
+const ATURAN=["Yang dikritik proses atau hasil kerjanya, bukan personalnya.","Gak ada hukuman. Omongan di villa gak masuk penilaian kinerja.","Yang dibahas di villa tinggal di villa. Hasilnya dibagi, tapi siapa ngomong apa enggak.","Nulis dulu, baru ngomong.","Satu orang ngomong, yang lain dengerin. Gak motong, gak membantah.","Yang dikritik gak membela diri. Semua masukan jadi bahan prioritas besok pagi."];
+const SESI=[["s0","Pembukaan"],["s1","Sesi 1 · Perjalanan 2026"],["s2","Sesi 2 · Kartu rekan"],["s3a","Sesi 3A · Papan masalah"],["s3b","Sesi 3B · Putaran suara"],["kd","Kursi dengar"],["tutup","Tutup malam"]];
+const SNAME=Object.fromEntries(SESI);
+const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const WARNA={h:["Bangga","var(--grn)"],m:["Berat","var(--red)"],k:["Penting","var(--yel)"]};
+const FASE={s1:[["nulis","Nulis momen"],["refleksi","3 pertanyaan"]],s3a:[["tambah","Tambah masalah"],["voting","Voting"],["hasil","Hasil"],["sebab","Penyebab"]]};
+const TIMERS={s0:[20],s1:[10,3,12],s2:[15,5],s3a:[5,17,3],s3b:[5,1],kd:[1.5],tutup:[5]};
+const Q1=["Bulan apa yang paling berat buat kamu, dan kenapa?","Apa yang bikin kita tetap bertahan di bulan-bulan itu?","Apa yang ngagetin kamu dari dinding ini?"];
+const KAT3B={diri:"Diri sendiri",tim:"Kebiasaan tim",pendam:"Yang dipendam",pert:"Pertahankan (kursi dengar)",ubah:"Ubah (kursi dengar)"};
+
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const S={me:null,admin:false,priv:false,ctl:{},peserta:{},setujuN:0,setujuMe:false,kata:[],momen:[],refleksi:[],usulan:[],sebab:[],ide:[],suara:[],tally:[],kandidat:{},vote:{totals:{},voters:0,done:0,mine:{}},ready:false,offset:0,mem:false};
+let view=(location.hash.slice(1)||"hp"),shellKey="",editReg=false,showPin=false,keluarStep=false,ver=0;
+
+const nowS=()=>Date.now()+S.offset;
+const st=()=>S.ctl||{};
+const gil=()=>st().giliran||{};
+const curSesi=()=>st().sesi||"s0";
+const fase=s=>(st().fase||{})[s]||(FASE[s]?FASE[s][0][0]:"");
+const allMasalah=()=>MASALAH.map((t,i)=>({no:i+1,t})).concat((st().tambahan||[]).map(x=>({no:x.no,t:x.t,baru:true})));
+const pesertaList=()=>Object.entries(S.peserta).map(([id,d])=>({id,...d}));
+const nama=id=>(S.peserta[id]&&S.peserta[id].panggilan)||"Peserta";
+const N=()=>Object.keys(S.peserta).length;
+
+function note(t){const n=$("#note");n.textContent=t||"";n.classList.toggle("on",!!t)}
+
+/* ---------- server ---------- */
+function headers(){const h={"content-type":"application/json"};const t=ls.get("tok",null),p=ls.get("pin",null);if(t)h["x-token"]=t;if(p)h["x-pin"]=p;return h}
+async function call(path,body,isAdmin){
+  try{
+    const r=await fetch(path,{method:"POST",headers:headers(),body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){
+      if(r.status===401&&isAdmin){ls.set("pin",null);S.admin=false}
+      if(r.status===401&&!isAdmin&&path==="/api/act"){ls.set("tok",null);S.me=null}
+      note(j.error||"Gagal menyimpan.");poll(true);return null}
+    note("");poll(true);return j
+  }catch(e){note("Koneksi putus. Cek wifi lalu coba lagi.");return null}
+}
+const act=b=>call("/api/act",b,false);
+const adm=b=>call("/api/admin",b,true);
+
+let polling=false,pendingForce=false,failCount=0;
+async function poll(force){
+  if(polling){if(force)pendingForce=true;return}
+  polling=true;
+  try{
+    const sentTok=ls.get("tok",null),sentPin=ls.get("pin",null);
+    const r=await fetch("/api/state?v="+(force?0:ver),{headers:headers(),cache:"no-store"});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||"gagal");
+    failCount=0;S.offset=j.now-Date.now();
+    if(!j.same){
+      ver=j.v;
+      ["me","admin","priv","ctl","peserta","setujuN","setujuMe","kata","momen","refleksi","usulan","sebab","ide","suara","tally","kandidat","mem"].forEach(k=>S[k]=j[k]);
+      if(!localVoteDirty) S.vote=j.vote; else S.vote={...j.vote,mine:S.vote.mine};
+      if(sentTok&&sentTok===ls.get("tok",null)&&!j.me) ls.set("tok",null);
+      if(sentPin&&sentPin===ls.get("pin",null)&&!j.admin) ls.set("pin",null);
+      if(ls.get("tok",null)!==sentTok||ls.get("pin",null)!==sentPin) pendingForce=true;
+      S.ready=true;schedule();
+    }
+    const n=$("#note");if(n.dataset.net){n.dataset.net="";note("")}
+  }catch(e){failCount++;if(failCount>=3){note("Gak bisa nyambung ke server. Cek internet. Data kamu aman, coba lagi sebentar.");$("#note").dataset.net="1"}}
+  polling=false;
+  if(pendingForce){pendingForce=false;poll(true)}
+}
+
+/* ---------- timer ---------- */
+function fmt(ms){const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function tick(){
+  const t=st().timer||{},el=$("#timer");const g=gil();
+  let end=t.end||0;
+  if((curSesi()==="s3b"||curSesi()==="kd")&&g.mode===curSesi()&&g.end) end=g.end;
+  if(!end){el.className="";el.textContent=""}
+  else{const left=end-nowS();el.className="on"+(left<=0?" over":left<=60000?" warn":"");el.textContent=left<=0?"Waktu":fmt(left)}
+  const cd=$("#cd");
+  if(cd){if(!(g.mode===curSesi()&&g.end)){cd.textContent="";cd.className="cd"}else{const l=g.end-nowS();cd.textContent=l<=0?"WAKTU":fmt(l);cd.className="cd"+(l<=0?" over":l<=60000?" warn":"")}}
+}
+setInterval(tick,500);
+
+/* ---------- render ---------- */
+let rq=0;const schedule=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})};
+function render(){
+  document.querySelectorAll("nav.tabs a").forEach(a=>{a.classList.toggle("on",a.dataset.v===view);if(a.dataset.v==="laporan")a.hidden=!S.priv});
+  $("#sesiName").textContent=SNAME[curSesi()]||"Evaluasi tim 2026";
+  if(!S.ready) return;
+  const key=[view,curSesi(),fase(curSesi()),S.admin,S.priv,!!S.me,editReg,showPin,st().s3aNo||"",gil().mode||""].join("|");
+  if(key!==shellKey){shellKey=key;$("#app").innerHTML=shell();bindShell()}
+  live();tick();
+}
+function shell(){
+  if(view==="tv") return '<div class="tv" id="tvRoot"></div>';
+  if(view==="laporan") return S.priv?laporanShell():'<div class="card"><h2>Laporan cuma buat fasilitator dan kepala divisi</h2><p class="mute">Balik ke tab "HP saya" buat ikut sesi.</p></div>';
+  const adminTop=S.admin?adminShell():"";
+  if(!S.me||editReg) return adminTop+regShell()+footShell();
+  return adminTop+sesiShell(curSesi())+footShell();
+}
+
+/* ---------- registrasi & akun ---------- */
+function regShell(){const me=S.peserta[S.me]||{};const edit=editReg&&S.me;return `<div class="card"><h2>${edit?"Ubah data diri":"Daftar dulu, sekali aja"}</h2>
+<p class="mute sm">Dipakai buat urutan giliran ngomong (mulai dari yang paling baru) dan daftar nama. Semua isian di sesi lain dikirim tanpa nama.</p>
+${edit?"":`<label for="rgKode">Kode acara (dari fasilitator)</label><input id="rgKode" maxlength="40" autocomplete="off" autocapitalize="none">`}
+<label for="rgNama">Nama panggilan</label><input id="rgNama" maxlength="24" autocomplete="nickname" value="${esc(me.panggilan||"")}">
+<label for="rgMasuk">Mulai kerja di tim ini (bulan dan tahun)</label><input id="rgMasuk" type="month" max="2026-12" value="${esc(me.masuk||"")}">
+<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:14px"><input id="rgKadiv" type="checkbox" style="width:22px;height:22px" ${me.kadiv?"checked":""}> Saya kepala divisi</label>
+<div class="row" style="margin-top:16px"><button class="p" id="rgGo">Simpan</button>${edit?'<button id="rgBatal">Batal</button>':""}</div></div>`}
+function footShell(){
+  const me=S.peserta[S.me];
+  return `<div style="margin:22px 0;text-align:center" class="sm mute">
+${me?`<p>Kamu masuk sebagai <b id="meName">${esc(me.panggilan)}</b></p><div class="row" style="justify-content:center"><button id="meEdit">Ubah data diri</button><button id="meOut">${keluarStep?"Yakin? Ketuk lagi buat keluar":"Keluar dari HP ini"}</button></div>`:""}
+<div style="margin-top:14px">${S.admin?'<button id="pinOut">Keluar dari mode fasilitator</button>':showPin?`<div class="row" style="justify-content:center"><input id="pinIn" type="password" inputmode="numeric" maxlength="20" placeholder="PIN fasilitator" style="max-width:200px"><button class="p" id="pinGo">Masuk</button></div>`:'<button id="pinShow">Masuk sebagai fasilitator</button>'}</div>
+${S.mem?'<p style="color:var(--yel)">Mode tes: data cuma di memori server dan bisa hilang. Sambungkan Upstash Redis sebelum acara.</p>':""}</div>`}
+
+/* ---------- admin ---------- */
+function adminShell(){
+  const s=curSesi();
+  const f=FASE[s]?`<label>Tahap sesi ini</label><div class="seg">${FASE[s].map(([k,n])=>`<button data-fase="${k}" class="${fase(s)===k?"on":""}">${esc(n)}</button>`).join("")}</div>`:"";
+  return `<div class="card adm"><h3>Kontrol fasilitator</h3>
+<label>Sesi yang tampil di semua HP dan TV</label><div class="seg">${SESI.map(([k,n])=>`<button data-sesi="${k}" class="${s===k?"on":""}">${esc(n.replace(/^Sesi /,""))}</button>`).join("")}</div>
+${f}
+<label>Timer</label><div class="seg">${(TIMERS[s]||[5]).map(m=>`<button data-tm="${m}">${m%1?Math.round(m*60)+" dtk":m+" mnt"}</button>`).join("")}<button data-tm="stop" class="r">Stop</button></div>
+<div id="admExtra">${admExtraShell()}</div>
+<details style="margin-top:12px"><summary class="sm" style="cursor:pointer;min-height:32px">Peserta terdaftar: <b id="admN">0</b></summary><ul class="list" id="admPs"></ul></details></div>`}
+function admExtraShell(){
+  const s=curSesi();
+  if(s==="s3a"&&fase("s3a")==="tambah") return `<h3>Usulan masuk</h3><ul class="list" id="admUs"></ul>`;
+  if(s==="s3a"&&fase("s3a")==="sebab") return `<label>Masalah yang lagi dibahas</label><div class="seg" id="admSb"></div><p class="sm mute">Ketuk penyebab di daftar bawah buat milih (maks. 3 per masalah).</p>`;
+  if(s==="s3b"||s==="kd") return `<label>Giliran (mulai dari yang paling baru, kepala divisi gak ikut)</label>
+<div class="seg"><button data-g="susun">Susun urutan</button><button data-g="mulai" class="p">Mulai / lanjut giliran</button><button data-g="lewat">Lewat</button><button data-g="selesai">Selesai</button></div>
+<p class="sm mute" id="gInfo"></p>
+<h3>Catatan notulen (tanpa nama)</h3>
+<div class="row"><select id="tKat" style="flex:0 1 220px">${(s==="kd"?["pert","ubah"]:["diri","tim","pendam"]).map(k=>`<option value="${k}">${KAT3B[k]}</option>`).join("")}</select><input id="tIn" class="grow" maxlength="80" placeholder="poin yang muncul"><button id="tGo">Tambah</button></div>
+<ul class="list" id="tList"></ul>`;
+  return "";
+}
+function admExtra(){
+  const s=curSesi();
+  const us=$("#admUs");if(us) us.innerHTML=S.usulan.map(u=>`<li><span class="t">${esc(u.teks)}</span><button data-addm="${esc(u.id)}">Jadi nomor baru</button><button data-delus="${esc(u.id)}">Gabung</button></li>`).join("")||'<li class="mute">Belum ada.</li>';
+  const sb=$("#admSb");if(sb) sb.innerHTML=ranking().top.map(m=>`<button data-sbno="${m.no}" class="${st().s3aNo===m.no?"on":""}">${m.no}. ${esc(m.t)}</button>`).join("")||'<span class="mute">Voting belum ada.</span>';
+  const gi=$("#gInfo");if(gi){const g=gil();const order=(g.mode===s?g.order:null)||[];gi.textContent=order.length?`Urutan: ${order.map(nama).join(", ")} · sekarang ${(g.idx??0)+1} dari ${order.length}${(g.lewat||[]).length?` · lewat: ${(g.lewat||[]).map(nama).join(", ")}`:""}${g.selesai?" · selesai":""}`:"Belum disusun."}
+  const tl=$("#tList");if(tl){const ks=s==="kd"?["pert","ubah"]:["diri","tim","pendam"];const rows=S.tally.filter(t=>ks.includes(t.kat)).sort((a,b)=>(b.n||0)-(a.n||0));
+    tl.innerHTML=rows.map(t=>`<li><span class="chip">${esc(KAT3B[t.kat])}</span><span class="t">${esc(t.teks)}</span><b>${t.n||0}</b><button data-tl="${esc(t.id)}" data-d="-1" aria-label="Kurangi">−</button><button data-tl="${esc(t.id)}" data-d="1" class="y">+1</button></li>`).join("")||'<li class="mute">Belum ada poin. Tambah poin pertama, lalu tekan +1 tiap poin yang sama muncul lagi.</li>'}
+  const n=$("#admN");if(n) n.textContent=N();
+  const ps=$("#admPs");if(ps) ps.innerHTML=pesertaList().sort((a,b)=>String(b.masuk).localeCompare(String(a.masuk))).map(p=>`<li><span class="t">${esc(p.panggilan)} <span class="mute sm">· mulai ${esc(p.masuk)}${p.kadiv?" · kepala divisi":""}</span></span><button data-delp="${esc(p.id)}">Hapus</button></li>`).join("")||'<li class="mute">Belum ada.</li>';
+}
+
+/* ---------- sesi (HP peserta) ---------- */
+function sesiShell(s){
+  if(s==="s0") return `<div class="card"><h2>Aturan main</h2><ol>${ATURAN.map(a=>`<li style="margin:6px 0">${esc(a)}</li>`).join("")}</ol>
+<button class="p" id="okAturan">Saya setuju</button> <span class="mute sm" id="okInfo"></span></div>
+<div class="card"><h2>Satu kata buat perasaanmu sekarang</h2><p class="mute sm">Dikirim tanpa nama, muncul di layar TV.</p>
+<div class="row"><input id="kataIn" class="grow" maxlength="20" placeholder="misalnya: deg-degan"><button class="p" id="kataGo">Kirim</button></div><p class="sm mute" id="kataInfo"></p></div>`;
+  if(s==="s1"){
+    if(fase("s1")==="refleksi") return `<div class="card"><h2>3 pertanyaan</h2><p class="mute sm">Jawab yang mau aja. Tanpa nama, jawaban dibacain fasilitator dari layar.</p>
+${Q1.map((q,i)=>`<label for="rf${i}">${i+1}. ${esc(q)}</label><textarea id="rf${i}" maxlength="280"></textarea><div style="margin:6px 0 10px"><button data-rf="${i}">Kirim jawaban ${i+1}</button></div>`).join("")}</div>`;
+    return `<div class="card"><h2>Tulis momen 2026</h2><p class="mute sm">Satu momen satu kiriman, maksimal 6 kata. Target: minimal 2 bangga, 2 berat, 1 penting. Tanpa nama. Yang baru gabung, mulai dari bulan kamu masuk.</p>
+<label>Warna</label><div class="seg" id="wrn">${Object.entries(WARNA).map(([k,[n,c]])=>`<button data-w="${k}" style="border-bottom:4px solid ${c}">${n}</button>`).join("")}</div>
+<label for="mBln">Bulan</label><select id="mBln">${BLN.map((b,i)=>`<option value="${i+1}">${b}</option>`).join("")}</select>
+<label for="mTeks">Kejadiannya</label><input id="mTeks" maxlength="48" placeholder="misalnya: rilis app v2 tepat waktu">
+<div style="margin-top:12px"><button class="p" id="mGo">Tempel</button></div></div>
+<div class="card"><h3 style="margin-top:0">Momen yang sudah kamu kirim</h3><ul class="list" id="myMomen"></ul></div>`;
+  }
+  if(s==="s2") return `<div class="card"><h2>Kartu rekan ditulis di kertas</h2>
+<p>Kartu ini sengaja tetap pakai kertas dan amplop, biar isinya cuma dibaca penerima. Pakai daftar di bawah buat nandain kartu siapa aja yang sudah kamu tulis. Centangnya cuma tersimpan di HP kamu.</p>
+<p class="sm mute">Atas: "Saya hargai waktu kamu … karena …". Bawah: "Di 2027 coba … biar …". Satu kalimat per bagian.</p>
+<p><b id="k2Info"></b></p><ul class="list" id="k2List"></ul></div>`;
+  if(s==="s3a"){
+    const f=fase("s3a");
+    if(f==="tambah") return `<div class="card"><h2>Ada masalah penting yang belum ada di daftar?</h2><p class="mute sm">Tanpa nama. Fasilitator yang mutusin jadi nomor baru atau masuk nomor yang ada.</p>
+<div class="row"><input id="usIn" class="grow" maxlength="80"><button class="p" id="usGo">Kirim</button></div><p class="sm mute" id="usInfo"></p></div>
+<div class="card"><h3 style="margin-top:0">Daftar masalah dari survei</h3><ol id="dafM" class="sm"></ol></div>`;
+    if(f==="voting") return `<div class="card"><h2>Voting: 5 stiker</h2><p class="mute sm">Tempel stiker di masalah yang paling ngehambat kerja kamu. Satu masalah maksimal 2. Hasil baru kelihatan setelah voting ditutup. Kepala divisi voting paling akhir.</p>
+<p><b id="vSisa"></b></p><ul class="list vote" id="vList"></ul></div>`;
+    if(f==="hasil") return `<div class="card"><h2>Hasil voting</h2><div id="hasil"></div></div>`;
+    return `<div class="card"><h2 id="sbJudul">Kenapa ini terjadi?</h2><p class="mute sm">Tulis penyebabnya berupa kondisi, bukan nama orang. Tanpa nama.</p>
+<div class="row"><input id="sbIn" class="grow" maxlength="120"><button class="p" id="sbGo">Kirim penyebab</button></div>
+<h3>Punya ide solusi? Parkir di Papan C</h3><div class="row"><input id="idIn" class="grow" maxlength="120"><button id="idGo">Parkir ide</button></div><p class="sm mute" id="sbInfo"></p>
+<ul class="list" id="sbList"></ul></div>`;
+  }
+  if(s==="s3b"||s==="kd") return `<div class="card"><h2>Giliran sekarang</h2><p class="big" id="gNow" style="font-size:40px">–</p><p class="mute" id="gNext"></p></div>
+${s==="s3b"?`<div class="card"><h2>Ada yang gak berani diomongin?</h2><p class="mute sm">Tulis di sini, tanpa nama. Gak muncul di TV. Cuma dibaca fasilitator dan kepala divisi.</p>
+<label for="suKat">Topik</label><select id="suKat"><option value="diri">Jujur soal diri sendiri</option><option value="tim">Kebiasaan tim yang harus berhenti</option><option value="pendam">Yang dipendam</option></select>
+<label for="suIn">Isinya</label><textarea id="suIn" maxlength="400"></textarea><div style="margin-top:8px"><button class="p" id="suGo">Kirim tanpa nama</button></div><p class="sm mute" id="suInfo"></p></div>`:`<div class="card"><p>Pertanyaannya: satu hal yang pengen kamu pertahankan dari cara kepala divisi memimpin, dan satu hal yang kamu harap berubah. Maksimal 90 detik.</p></div>`}`;
+  if(s==="tutup") return `<div class="card"><h2>Tutup malam</h2><p>Satu kalimat: "Satu hal yang saya bawa tidur malam ini adalah …"</p><p class="mute">Koper depan kamar 07.00 · sarapan 07.30 · sesi mulai 08.15.</p></div>`;
+  return "";
+}
+
+/* ---------- hitungan ---------- */
+function ranking(){
+  const t=S.vote.totals||{};const list=allMasalah().map(m=>({...m,v:+t[m.no]||0})).sort((a,b)=>b.v-a.v||a.no-b.no);
+  let top=list.slice(0,5);if(list[5]&&list[4]&&list[4].v-list[5].v<=2&&list[5].v>0) top=list.slice(0,6);
+  return{list,top:top.filter(m=>m.v>0)};
+}
+function momenStats(){const m={};for(let i=1;i<=12;i++)m[i]={h:0,m:0,k:0,items:[]};S.momen.forEach(x=>{const b=m[x.bulan];if(b&&b[x.w]!=null){b[x.w]++;b.items.push(x)}});return m}
+function beratTop(){const ms=momenStats();const arr=Object.entries(ms).map(([b,v])=>[+b,v.m]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);if(!arr.length) return[];const mx=arr[0][1];return arr.filter(x=>x[1]>=Math.max(2,mx*0.6)).map(x=>x[0])}
+function kataFreq(){const f={};S.kata.forEach(k=>{const w=String(k.kata||"").trim().toLowerCase();if(w)f[w]=(f[w]||0)+1});return Object.entries(f).sort((a,b)=>b[1]-a[1])}
+
+/* ---------- isi yang berubah ---------- */
+function live(){
+  if(S.admin) admExtra();
+  const mn=$("#meName");if(mn) mn.textContent=(S.peserta[S.me]||{}).panggilan||"";
+  if(view==="tv") return tvLive();
+  if(view==="laporan") return laporanLive();
+  if(!S.me) return;
+  const s=curSesi(),f=fase(s);
+  if(s==="s0"){const i=$("#okInfo");if(i)i.textContent=`${S.setujuN} dari ${N()} sudah setuju${S.setujuMe?" · termasuk kamu":""}`;const k=$("#kataInfo");if(k)k.textContent=S.kata.some(x=>x.mine)?"Kata kamu sudah terkirim. Kirim lagi buat ganti.":""}
+  if(s==="s1"&&f==="nulis"){const el=$("#myMomen");if(el){const my=S.momen.filter(m=>m.mine);el.innerHTML=my.map(m=>`<li><span class="dot" style="background:${WARNA[m.w]?WARNA[m.w][1]:"#888"}"></span><span class="t"><b>${BLN[m.bulan-1]||""}</b> · ${esc(m.teks)}</span><button data-delm="${esc(m.id)}">Hapus</button></li>`).join("")||'<li class="mute">Belum ada.</li>'}}
+  if(s==="s2"){const done=ls.get("kartu2",{});const ps=pesertaList().filter(p=>p.id!==S.me);const el=$("#k2List");if(el){el.innerHTML=ps.map(p=>`<li><label style="display:flex;gap:12px;align-items:center;margin:0;color:var(--ink);font-size:16px;flex:1"><input type="checkbox" data-k2="${esc(p.id)}" ${done[p.id]?"checked":""} style="width:22px;height:22px"> ${esc(p.panggilan)}${p.kadiv?' <span class="chip">kepala divisi</span>':""}</label></li>`).join("");$("#k2Info").textContent=`${ps.filter(p=>done[p.id]).length} dari ${ps.length} kartu sudah ditulis`}}
+  if(s==="s3a"){
+    if(f==="tambah"){const d=$("#dafM");if(d)d.innerHTML=allMasalah().map(m=>`<li value="${m.no}">${esc(m.t)}${m.baru?' <span class="chip">baru</span>':""}</li>`).join("");const u=$("#usInfo");if(u)u.textContent=`${S.usulan.length} usulan masuk`}
+    if(f==="voting") voteLive();
+    if(f==="hasil"){const h=$("#hasil");if(h)h.innerHTML=hasilHTML()}
+    if(f==="sebab"){const no=st().s3aNo;const m=allMasalah().find(x=>x.no===no);const j=$("#sbJudul");if(j)j.textContent=m?`Kenapa "${m.t}" terjadi?`:"Tunggu fasilitator milih masalahnya";
+      const l=$("#sbList");if(l)l.innerHTML=S.sebab.filter(x=>x.no===no).map(x=>`<li${S.admin?` data-pick="${esc(x.id)}" style="cursor:pointer"`:""}><span class="t">${esc(x.teks)}</span>${x.pilih?'<span class="chip" style="background:var(--teal);color:#0b1433">dipilih</span>':""}</li>`).join("")}
+  }
+  if(s==="s3b"||s==="kd"){const g=gil();const ok=g.mode===s&&(g.order||[]).length;const a=$("#gNow"),b=$("#gNext");if(a){a.textContent=ok&&g.aktif?nama(g.order[g.idx]):"–";const nx=ok?g.order[(g.idx??0)+1]:null;b.textContent=ok?(g.selesai?"Semua sudah dapat giliran.":nx?`Berikutnya: ${nama(nx)}`:"Ini giliran terakhir."):"Fasilitator belum mulai giliran."}
+    const si=$("#suInfo");if(si){const n=S.suara.filter(x=>x.mine).length;si.textContent=n?`Kamu sudah kirim ${n} catatan.`:""}}
+}
+let localVoteDirty=false,voteBusy=false,votePending=null;
+function voteLive(){
+  const mine=S.vote.mine||{};const used=Object.values(mine).reduce((a,b)=>a+(+b||0),0);
+  const isK=!!(S.peserta[S.me]||{}).kadiv;
+  const vs=$("#vSisa");if(!vs) return;
+  vs.textContent=`Sisa ${5-used} dari 5 stiker · ${S.vote.voters} orang sudah voting${isK?" · kamu kepala divisi, tunggu yang lain selesai":""}`;
+  $("#vList").innerHTML=allMasalah().map(m=>{const c=+mine[m.no]||0;return `<li><span class="t">${m.no}. ${esc(m.t)}</span><span class="cnt"><i class="${c>0?"f":""}"></i><i class="${c>1?"f":""}"></i></span><button data-v="${m.no}" data-d="-1" ${c<1?"disabled":""} aria-label="Kurangi stiker">−</button><button class="y" data-v="${m.no}" data-d="1" ${c>=2||used>=5?"disabled":""} aria-label="Tambah stiker">+</button></li>`}).join("");
+}
+function hasilHTML(){const {list,top}=ranking();const mx=Math.max(1,...list.map(m=>m.v));const topNo=top.map(m=>m.no);return list.map(m=>`<div style="margin:6px 0"><div class="sm" style="margin-bottom:3px">${topNo.includes(m.no)?"★ ":""}${m.no}. ${esc(m.t)}</div><div class="bar"><i style="width:${m.v/mx*100}%;${topNo.includes(m.no)?"":"background:#5b6aa8"}"></i><span>${m.v}</span></div></div>`).join("")+(top.length===6?'<p class="sm mute">Peringkat 5 dan 6 beda 2 stiker atau kurang, jadi dua-duanya masuk.</p>':"")}
+
+/* ---------- layar TV ---------- */
+function tvLive(){
+  const el=$("#tvRoot");if(!el) return;const s=curSesi(),f=fase(s);
+  const head=`<div class="tvh"><h2 style="font-size:34px;margin:0">${esc(SNAME[s])}</h2><span class="mute">${N()} peserta terdaftar</span></div>`;
+  let body="";
+  if(s==="s0"){const fr=kataFreq();const mx=fr.length?fr[0][1]:1;
+    body=`<div class="card"><p class="big">${S.setujuN}<span style="font-size:.4em" class="mute"> / ${N()} setuju aturan main</span></p></div><div class="card"><h3 style="margin-top:0">Satu kata perasaan</h3><div class="cloud">${fr.map(([w,c])=>`<span style="font-size:${22+c/mx*50}px;color:${["var(--teal)","var(--yel)","var(--grn)","var(--org)","var(--blu)"][w.length%5]}">${esc(w)}</span>`).join("")||'<span class="mute" style="font-size:18px">Menunggu kiriman…</span>'}</div></div>`}
+  else if(s==="s1"){const ms=momenStats();const hot=beratTop();
+    body=`<div class="card"><div class="tl">${BLN.map((b,i)=>{const v=ms[i+1];return `<div class="m ${hot.includes(i+1)?"hot":""}"><b>${b}</b><div class="up">${v.items.filter(x=>x.w==="h").map(x=>`<div class="blk" style="background:var(--grn)">${esc(x.teks)}</div>`).join("")}</div><div class="mid" style="${v.k?"":"opacity:.25"}">${v.k||""}</div><div class="dn">${v.items.filter(x=>x.w==="m").map(x=>`<div class="blk" style="background:var(--red);color:#fff">${esc(x.teks)}</div>`).join("")}</div><span class="sm">${v.h}↑ ${v.m}↓</span></div>`}).join("")}</div>
+<p class="sm mute">Atas hijau = bangga · tengah kuning = jumlah kejadian penting · bawah merah = berat · garis merah = bulan paling berat. ${S.momen.length} momen terkirim.</p></div>`+
+    (f==="refleksi"?Q1.map((q,i)=>`<div class="card"><h3 style="margin-top:0">${i+1}. ${esc(q)}</h3><div class="feed">${S.refleksi.filter(r=>r.q===i).map(r=>`<div>${esc(r.teks)}</div>`).join("")||'<span class="mute">Belum ada jawaban.</span>'}</div></div>`).join(""):"")}
+  else if(s==="s2") body=`<div class="card" style="text-align:center"><p class="big">Tulis kartu rekan</p><p class="mute" style="font-size:20px">Atas: yang saya hargai · Bawah: satu saran buat 2027 · masukin amplop sesuai nama</p></div>`;
+  else if(s==="s3a"){
+    if(f==="tambah") body=`<div class="card"><h3 style="margin-top:0">Usulan masalah baru (${S.usulan.length})</h3><div class="feed">${S.usulan.map(u=>`<div>${esc(u.teks)}</div>`).join("")||'<span class="mute">Menunggu kiriman…</span>'}</div></div><div class="card"><ol style="columns:2;font-size:18px">${allMasalah().map(m=>`<li value="${m.no}">${esc(m.t)}</li>`).join("")}</ol></div>`;
+    else if(f==="voting") body=`<div class="card" style="text-align:center"><p class="big">${S.vote.done}<span class="mute" style="font-size:.4em"> / ${N()} selesai voting</span></p><p class="mute" style="font-size:20px">${S.vote.voters} orang sudah mulai · hasil dibuka setelah voting ditutup</p></div>`;
+    else if(f==="hasil") body=`<div class="card">${hasilHTML()}</div>`;
+    else{const no=st().s3aNo;const m=allMasalah().find(x=>x.no===no);
+      body=`<div class="card"><h3 style="margin-top:0;font-size:26px">${m?`${m.no}. ${esc(m.t)}`:"Pilih masalah dulu"}</h3><p class="mute">Kenapa ini terjadi? Penyebab yang dipilih ditandai biru.</p><div class="feed">${S.sebab.filter(x=>x.no===no).map(x=>`<div class="${x.pilih?"pick":""}">${esc(x.teks)}</div>`).join("")}</div></div><div class="card"><h3 style="margin-top:0">Papan C: parkir ide (${S.ide.length})</h3><div class="feed">${S.ide.map(x=>`<div>${esc(x.teks)}</div>`).join("")}</div></div>`}
+  }
+  else if(s==="s3b"||s==="kd"){const g=gil();const ok=g.mode===s&&(g.order||[]).length;
+    body=`<div class="card speaker"><div class="mute" style="font-size:20px">${ok&&g.selesai?"Semua sudah dapat giliran":"Giliran"}</div><div class="who">${ok&&g.aktif?esc(nama(g.order[g.idx])):"–"}</div><div class="cd" id="cd"></div><p class="mute" style="font-size:20px;margin-top:16px">${ok&&g.order[(g.idx??0)+1]?"Berikutnya: "+esc(nama(g.order[(g.idx??0)+1])):""}</p></div>`+
+    (s==="s3b"?`<div class="card"><p style="font-size:20px;margin:0">1. Jujur soal diri sendiri · 2. Kebiasaan tim yang harus berhenti · 3. Yang dipendam</p></div>`:`<div class="card"><p style="font-size:20px;margin:0">Satu hal yang dipertahankan, satu hal yang diharap berubah. Kepala divisi cuma bilang "terima kasih".</p></div>`)}
+  else if(s==="tutup"){const top=[...S.tally].filter(t=>["diri","tim","pendam","ubah"].includes(t.kat)).sort((a,b)=>(b.n||0)-(a.n||0)).slice(0,5);
+    body=(S.priv?`<div class="card"><h3 style="margin-top:0">Yang paling sering muncul malam ini</h3><ol style="font-size:24px">${top.map(t=>`<li style="margin:8px 0">${esc(t.teks)}</li>`).join("")||'<li class="mute">Belum ada catatan.</li>'}</ol></div>`:"")+`<div class="card"><p style="font-size:22px;margin:0">Koper depan kamar 07.00 · sarapan 07.30 · sesi mulai 08.15</p></div>`}
+  el.innerHTML=head+body;tick();
+}
+
+/* ---------- laporan ---------- */
+function laporanShell(){return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Laporan otomatis</h2><div class="row"><button class="p" id="copyMd">Salin laporan</button><button id="dlMd">Unduh .md</button></div></div><p class="mute sm" style="margin:8px 0 0">Tersusun sendiri dari semua kiriman, tanpa nama.${S.priv?"":" Catatan Sesi 3B dan kursi dengar cuma kelihatan oleh fasilitator dan kepala divisi."}</p></div>
+${S.admin?`<div class="card adm"><h3>Ringkasan perjalanan 2026 (notulen)</h3><textarea id="ringIn" maxlength="900" placeholder="2026 dimulai dengan … Masa paling berat ada di bulan … karena …"></textarea><div style="margin-top:8px"><button id="ringGo">Simpan ringkasan</button> <span class="sm mute" id="ringInfo"></span></div></div>`:""}
+<div id="lapBody"></div>`}
+function kandidatList(){
+  const {top}=ranking();const out=top.map(m=>({key:"m"+m.no,judul:`${m.no}. ${m.t}`,stiker:m.v,turus:"",sebab:S.sebab.filter(x=>x.no===m.no&&x.pilih).map(x=>x.teks),ide:S.ide.filter(x=>x.no===m.no).map(x=>x.teks)}));
+  S.tally.filter(t=>["diri","tim","pendam","ubah"].includes(t.kat)&&(t.n||0)>=5).forEach(t=>out.push({key:"t"+t.id,judul:t.teks,stiker:"",turus:t.n,sebab:[],ide:[]}));
+  return out;
+}
+function laporanLive(){
+  const el=$("#lapBody");if(!el) return;
+  const ring=st().ringkasan||"";const ri=$("#ringIn");if(ri&&document.activeElement!==ri&&!ri.dataset.touched) ri.value=ring;
+  if(el.contains(document.activeElement)) return;
+  const ms=momenStats(),r=ranking(),hot=beratTop(),fr=kataFreq();const top3b=[...S.tally].sort((a,b)=>(b.n||0)-(a.n||0));
+  const K=kandidatList();const bulanK=hot.map(b=>BLN[b-1]).join(", ");const suara=S.suara.filter(x=>x.teks);
+  el.innerHTML=`
+<div class="card"><h3 style="margin-top:0">1. Cerita jujur 2026</h3><p>${ring?esc(ring):'<span class="mute">Ringkasan belum ditulis notulen.</span>'}</p>
+<p class="sm">Bulan paling berat: <b>${esc(bulanK||"–")}</b> · ${S.momen.length} momen · kata perasaan pembukaan: ${fr.map(([w,c])=>esc(w)+(c>1?` ×${c}`:"")).join(", ")||"–"}</p>
+<div class="scroll"><table class="tbl"><thead><tr><th>Bulan</th><th>Bangga</th><th>Berat</th><th>Penting</th></tr></thead><tbody>${BLN.map((b,i)=>`<tr><td>${b}</td><td>${ms[i+1].h}</td><td>${ms[i+1].m}</td><td>${ms[i+1].k}</td></tr>`).join("")}</tbody></table></div>
+${Q1.map((q,i)=>{const a=S.refleksi.filter(x=>x.q===i);return a.length?`<p class="sm" style="margin-bottom:2px"><b>${esc(q)}</b></p><ul class="sm">${a.map(x=>`<li>${esc(x.teks)}</li>`).join("")}</ul>`:""}).join("")}</div>
+<div class="card"><h3 style="margin-top:0">2. Masalah utama dan penyebabnya</h3><div class="scroll"><table class="tbl"><thead><tr><th>Masalah</th><th>Stiker</th><th>Penyebab terpilih</th></tr></thead><tbody>${r.top.map(m=>`<tr><td>${m.no}. ${esc(m.t)}</td><td>${m.v}</td><td>${S.sebab.filter(x=>x.no===m.no&&x.pilih).map(x=>esc(x.teks)).join("<br>")||'<span class="mute">belum dipilih</span>'}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Hasil voting belum dibuka.</td></tr>'}</tbody></table></div>
+<p class="sm mute">Semua stiker: ${r.list.map(m=>`${m.no}: ${m.v}`).join(" · ")}</p>
+<p class="sm"><b>Papan C:</b> ${S.ide.map(x=>esc(x.teks)).join(" · ")||"–"}</p></div>
+<div class="card"><h3 style="margin-top:0">3. Tema putaran suara dan kursi dengar</h3>${S.priv?"":'<p class="mute">Bagian ini cuma terlihat oleh fasilitator dan kepala divisi.</p>'}<div class="scroll" ${S.priv?"":"hidden"}><table class="tbl"><thead><tr><th>Topik</th><th>Poin</th><th>Turus</th></tr></thead><tbody>${top3b.map(t=>`<tr><td>${esc(KAT3B[t.kat]||t.kat)}</td><td>${esc(t.teks)}</td><td>${t.n||0}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Belum ada catatan.</td></tr>'}</tbody></table></div>
+${suara.length?`<p class="sm" style="margin-bottom:2px"><b>Catatan tertulis tanpa nama (${suara.length})</b></p><ul class="sm">${suara.map(x=>`<li><span class="chip">${esc(KAT3B[x.kat]||"")}</span> ${esc(x.teks)}</li>`).join("")}</ul>`:""}</div>
+<div class="card"><h3 style="margin-top:0">4. Kartu kandidat buat Minggu pagi</h3><p class="sm mute">Otomatis dari 5 masalah teratas + tema putaran suara yang muncul minimal 5 kali. ${S.admin?"Lengkapi isian kosong, langsung tersimpan.":"Fasilitator yang melengkapi."}</p>
+${K.map(k=>{const d=S.kandidat[k.key]||{};const inp=(f,ph)=>S.admin?`<input data-kk="${esc(k.key)}" data-f="${f}" value="${esc(d[f]||"")}" placeholder="${esc(ph)}">`:esc(d[f]||"–");
+  return `<div class="kk"><h4>${esc(k.judul)}</h4><dl>
+<dt>Stiker di Sesi 3A</dt><dd>${esc(k.stiker||"–")}</dd><dt>Turus di Sesi 3B</dt><dd>${S.admin?inp("turus",k.turus?String(k.turus):"isi kalau ada"):esc(d.turus||k.turus||"–")}</dd>
+<dt>Di survei</dt><dd>${inp("survei","… dari 17 orang")}</dd><dt>Bulan paling kerasa</dt><dd>${inp("bulan",bulanK||"misal Juli")}</dd>
+<dt>Penyebab</dt><dd>${esc(k.sebab.join(" · ")||"–")}</dd><dt>Ide dari Papan C</dt><dd>${esc(k.ide.join(" · ")||"–")}</dd>
+<dt>Angka sekarang + sumber</dt><dd>${inp("angka","misal 6 bug/bulan · tracker")}</dd>
+<dt>Dalam kendali divisi?</dt><dd>${S.admin?`<select data-kk="${esc(k.key)}" data-f="kendali">${["","Ya","Sebagian","Tidak"].map(o=>`<option ${d.kendali===o?"selected":""}>${o}</option>`).join("")}</select>`:esc(d.kendali||"–")}</dd></dl></div>`}).join("")||'<p class="mute">Muncul setelah hasil voting Sesi 3A dibuka.</p>'}</div>`;
+}
+function laporanMd(){
+  const ms=momenStats(),r=ranking(),hot=beratTop(),fr=kataFreq();const top3b=[...S.tally].sort((a,b)=>(b.n||0)-(a.n||0));const ring=st().ringkasan||"";const L=[];
+  L.push("# Hasil evaluasi tim software 2026","","## 1. Cerita jujur 2026",ring||"(ringkasan belum ditulis)","",`Bulan paling berat: ${hot.map(b=>BLN[b-1]).join(", ")||"-"}`,`Kata perasaan pembukaan: ${fr.map(([w,c])=>w+(c>1?` x${c}`:"")).join(", ")||"-"}`,"","| Bulan | Bangga | Berat | Penting |","|---|---|---|---|");
+  BLN.forEach((b,i)=>L.push(`| ${b} | ${ms[i+1].h} | ${ms[i+1].m} | ${ms[i+1].k} |`));
+  Q1.forEach((q,i)=>{const a=S.refleksi.filter(x=>x.q===i);if(a.length){L.push("",`**${q}**`);a.forEach(x=>L.push("- "+x.teks))}});
+  L.push("","## 2. Masalah utama","| Masalah | Stiker | Penyebab |","|---|---|---|");
+  r.top.forEach(m=>L.push(`| ${m.no}. ${m.t} | ${m.v} | ${S.sebab.filter(x=>x.no===m.no&&x.pilih).map(x=>x.teks).join("; ")} |`));
+  L.push("","Semua stiker: "+r.list.map(m=>`${m.no}. ${m.t} (${m.v})`).join("; "),"","Papan C: "+(S.ide.map(x=>x.teks).join("; ")||"-"));
+  L.push("","## 3. Tema putaran suara dan kursi dengar (tanpa nama)","| Topik | Poin | Turus |","|---|---|---|");
+  top3b.forEach(t=>L.push(`| ${KAT3B[t.kat]||t.kat} | ${t.teks} | ${t.n||0} |`));
+  const suara=S.suara.filter(x=>x.teks);if(suara.length){L.push("","Catatan tertulis tanpa nama:");suara.forEach(x=>L.push(`- [${KAT3B[x.kat]||""}] ${x.teks}`))}
+  L.push("","## 4. Kartu kandidat");
+  kandidatList().forEach(k=>{const d=S.kandidat[k.key]||{};L.push("",`### ${k.judul}`,`- Stiker 3A: ${k.stiker||"-"}`,`- Turus 3B: ${d.turus||k.turus||"-"}`,`- Di survei: ${d.survei||"-"}`,`- Bulan paling kerasa: ${d.bulan||"-"}`,`- Penyebab: ${k.sebab.join("; ")||"-"}`,`- Ide Papan C: ${k.ide.join("; ")||"-"}`,`- Angka sekarang: ${d.angka||"-"}`,`- Dalam kendali divisi: ${d.kendali||"-"}`)});
+  return L.join("\n");
+}
+
+/* ---------- event ---------- */
+function bindShell(){
+  const on=(id,fn)=>{const e=$(id);if(e)e.addEventListener("click",fn)};
+  const enter=(inp,btn)=>{const e=$(inp);if(e)e.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();const b=$(btn);if(b)b.click()}})};
+  on("#rgGo",async()=>{
+    const n=$("#rgNama").value.trim(),m=$("#rgMasuk").value,k=$("#rgKadiv").checked;
+    if(!n||!m){note("Isi nama panggilan dan bulan mulai kerja.");return}
+    if(editReg&&S.me){if(await act({type:"profil",panggilan:n,masuk:m,kadiv:k})){editReg=false;schedule()}return}
+    const r=await call("/api/join",{kode:$("#rgKode").value.trim(),panggilan:n,masuk:m,kadiv:k});
+    if(r&&r.token){ls.set("tok",r.token);ls.set("kartu2",{});poll(true)}
+  });
+  on("#rgBatal",()=>{editReg=false;schedule()});
+  on("#meEdit",()=>{editReg=true;schedule()});
+  on("#meOut",()=>{if(!keluarStep){keluarStep=true;shellKey="";schedule();setTimeout(()=>{keluarStep=false;shellKey="";schedule()},4000);return}
+    keluarStep=false;ls.set("tok",null);ls.set("kartu2",null);S.me=null;shellKey="";poll(true)});
+  on("#pinShow",()=>{showPin=true;schedule()});
+  on("#pinGo",async()=>{const p=$("#pinIn").value.trim();if(!p)return;ls.set("pin",p);const ok=await adm({type:"check"});if(ok){showPin=false}poll(true)});
+  enter("#pinIn","#pinGo");
+  on("#pinOut",()=>{ls.set("pin",null);S.admin=false;shellKey="";poll(true)});
+  on("#okAturan",()=>act({type:"setuju"}));
+  on("#kataGo",async()=>{const k=$("#kataIn").value.trim();if(!k)return;if(await act({type:"kata",kata:k}))$("#kataIn").value=""});enter("#kataIn","#kataGo");
+  let w="h";document.querySelectorAll("#wrn button").forEach(b=>{if(b.dataset.w===w)b.classList.add("on");b.addEventListener("click",()=>{w=b.dataset.w;document.querySelectorAll("#wrn button").forEach(x=>x.classList.toggle("on",x===b))})});
+  on("#mGo",async()=>{const t=$("#mTeks").value.trim();if(!t)return;if(await act({type:"momen",bulan:+$("#mBln").value,w,teks:t})){$("#mTeks").value="";$("#mTeks").focus()}});enter("#mTeks","#mGo");
+  document.querySelectorAll("[data-rf]").forEach(b=>b.addEventListener("click",async()=>{const i=+b.dataset.rf,ta=$("#rf"+i),t=ta.value.trim();if(!t)return;if(await act({type:"refleksi",q:i,teks:t})){ta.value="";b.textContent="Terkirim, kirim lagi?"}}));
+  on("#usGo",async()=>{const t=$("#usIn").value.trim();if(!t)return;if(await act({type:"usulan",teks:t}))$("#usIn").value=""});enter("#usIn","#usGo");
+  on("#sbGo",async()=>{const t=$("#sbIn").value.trim();if(!t)return;if(await act({type:"sebab",teks:t})){$("#sbIn").value="";$("#sbInfo").textContent="Penyebab terkirim."}});enter("#sbIn","#sbGo");
+  on("#idGo",async()=>{const t=$("#idIn").value.trim();if(!t)return;if(await act({type:"ide",teks:t})){$("#idIn").value="";$("#sbInfo").textContent="Ide diparkir di Papan C."}});enter("#idIn","#idGo");
+  on("#suGo",async()=>{const t=$("#suIn").value.trim();if(!t)return;if(await act({type:"suara",kat:$("#suKat").value,teks:t}))$("#suIn").value=""});
+  on("#tGo",async()=>{const t=$("#tIn").value.trim();if(!t)return;if(await adm({type:"tallyAdd",kat:$("#tKat").value,teks:t})){$("#tIn").value="";$("#tIn").focus()}});enter("#tIn","#tGo");
+  on("#copyMd",async()=>{try{await navigator.clipboard.writeText(laporanMd());$("#copyMd").textContent="Tersalin"}catch(e){note("Browser menolak menyalin. Pakai tombol Unduh .md.")}});
+  on("#dlMd",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([laporanMd()],{type:"text/markdown"}));a.download="hasil-evaluasi-villa-2026.md";document.body.appendChild(a);a.click();a.remove()});
+  on("#ringGo",async()=>{if(await adm({type:"ringkasan",teks:$("#ringIn").value.trim()})){$("#ringInfo").textContent="Tersimpan.";$("#ringIn").dataset.touched=""}});
+  const ri=$("#ringIn");if(ri)ri.addEventListener("input",()=>ri.dataset.touched="1");
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button,[data-pick]");if(!b) return;const d=b.dataset;
+  if(d.sesi) return adm({type:"sesi",sesi:d.sesi});
+  if(d.fase) return adm({type:"fase",sesi:curSesi(),fase:d.fase});
+  if(d.tm) return adm({type:"timer",menit:d.tm==="stop"?0:+d.tm});
+  if(d.v&&d.d){
+    const mine={...(S.vote.mine||{})};const used=Object.values(mine).reduce((a,c)=>a+(+c||0),0);const c=(+mine[d.v]||0)+(+d.d);
+    if(c<0||c>2||(+d.d>0&&used>=5))return;if(c)mine[d.v]=c;else delete mine[d.v];
+    S.vote={...S.vote,mine};localVoteDirty=true;voteLive();votePending=mine;
+    if(!voteBusy){voteBusy=true;while(votePending){const p=votePending;votePending=null;await act({type:"vote",p})}voteBusy=false;localVoteDirty=false}
+    return}
+  if(d.delm) return act({type:"hapusMomen",id:d.delm});
+  if(d.addm) return adm({type:"tambahUsulan",id:d.addm});
+  if(d.delus) return adm({type:"hapusUsulan",id:d.delus});
+  if(d.sbno) return adm({type:"s3aNo",no:+d.sbno});
+  if(d.pick&&S.admin) return adm({type:"pilihSebab",id:d.pick});
+  if(d.tl) return adm({type:"tallyInc",id:d.tl,d:+d.d});
+  if(d.delp){if(b.dataset.sure){adm({type:"hapusPeserta",pid:d.delp})}else{b.dataset.sure="1";b.textContent="Yakin hapus?"}return}
+  if(d.g) return adm({type:"giliran",op:d.g});
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.k2){const d=ls.get("kartu2",{});d[t.dataset.k2]=t.checked;ls.set("kartu2",d);live()}
+  if(t.tagName==="SELECT"&&t.dataset.kk&&S.admin) adm({type:"kandidat",key:t.dataset.kk,f:"kendali",val:t.value});
+});
+const kkTimer={};
+document.addEventListener("input",e=>{
+  const t=e.target;if(!t.dataset.kk||!S.admin||t.tagName==="SELECT") return;const key=t.dataset.kk,f=t.dataset.f;
+  clearTimeout(kkTimer[key+f]);kkTimer[key+f]=setTimeout(()=>adm({type:"kandidat",key,f,val:t.value}),700);
+});
+document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.kk)setTimeout(schedule,60)});
+addEventListener("hashchange",()=>{view=location.hash.slice(1)||"hp";render()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")poll(true)});
+
+/* ---------- mulai ---------- */
+poll(true);
+setInterval(()=>{if(document.visibilityState==="visible")poll()},2000);
+setTimeout(()=>{if(!S.ready)$("#app").innerHTML='<div class="card"><h2>Belum nyambung ke server</h2><p>Cek internet, lalu muat ulang halaman ini.</p></div>'},10000);
+}
+</script>
+</body>
+</html>
